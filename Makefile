@@ -47,7 +47,14 @@ EXTRA_CFLAGS += -DHAVE_LIBJANSSON $(shell $(PKG_CONFIG) --cflags jansson)
 EXTRA_LDFLAGS += $(shell $(PKG_CONFIG) --libs jansson)
 EXTRA_LDFLAGS += $(shell $(PKG_CONFIG) --libs cunit)
 
-all: alfred apteryx-sync apteryx-saver recorder
+# apteryx-saver needs apteryx-xml. Use HAVE_APTERYX_XML=no to build without it.
+HAVE_APTERYX_XML ?= yes
+PROGRAMS = alfred apteryx-sync recorder
+ifeq ($(HAVE_APTERYX_XML),yes)
+PROGRAMS += apteryx-saver
+endif
+
+all: $(PROGRAMS)
 
 %.o: %.c
 	@echo "Compiling "$<""
@@ -95,7 +102,9 @@ install: all
 	@install -D recorder $(DESTDIR)/$(PREFIX)/bin/
 	@install -D apteryx-sync $(DESTDIR)/$(PREFIX)/bin/
 	@install -D alfred $(DESTDIR)/$(PREFIX)/bin/
+ifeq ($(HAVE_APTERYX_XML),yes)
 	@install -D apteryx-saver $(DESTDIR)/$(PREFIX)/bin/
+endif
 	@install -d $(DESTDIR)/$(PREFIX)/include
 	@install -D apteryx_sync.h $(DESTDIR)/$(PREFIX)/include/
 

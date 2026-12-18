@@ -1039,12 +1039,20 @@ alfred_new_instance (const char *key, bool api_required)
      * call lua_apteryx_instance_unlock / apteryx_process.
      */
 
-    /* Load the apteryx-xml API if available
+    /* Load the apteryx-xml API the first time a script uses "api", as
+       loading it parses every schema:
        api = require("apteryx.xml").api("/etc/apteryx/schema/")
      */
-    if (api_required && luaL_dostring (instance, "require('api')") != 0)
+    if (api_required && luaL_dostring (instance,
+            "setmetatable (_G, { __index = function (t, k)\n"
+            "    if k == 'api' then\n"
+            "        setmetatable (t, nil)\n"
+            "        require ('api')\n"
+            "        return rawget (t, 'api')\n"
+            "    end\n"
+            "end })") != 0)
     {
-        ERROR ("ALFRED: Failed to require('api')\n");
+        ERROR ("ALFRED: Failed to set up loading the apteryx-xml API\n");
     }
 
     /* Add the rate_limit,after_quiet functions to a Lua table so it can be called using Lua */
